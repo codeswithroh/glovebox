@@ -434,7 +434,38 @@ claude mcp add glovebox -- npx -y glovebox-mcp`}</pre>
         <div className="actions"><CopyButton text={`npx glovebox-mcp setup`} label="Copy setup" /><CopyButton text={vault.did} label="Copy your DID" /></div>
         <p className="small" style={{ fontSize: 12.5, color: "var(--muted)" }}>The terminal path signs in with your developer key. If that key's account differs from the email you used here, you'll see two separate vaults.</p>
       </div>
+      <StatsCard />
       {create && <NewAgentModal onClose={() => setCreate(false)} />}
+    </div>
+  );
+}
+
+function StatsCard() {
+  const { vault, cfg, keys, refresh } = useData();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const on = !!cfg?.share_stats;
+  const flip = async () => {
+    setBusy(true);
+    try {
+      await vault.setShareStats(!on);
+      if (!on) {
+        localStorage.setItem(`gb_report_${vault.did}`, String(Date.now()));
+        await vault.report("web", { keys: keys?.length ?? 0, url: `${location.origin}/api/report` }).catch(() => undefined);
+      }
+      await refresh(["cfg"]);
+      toast(on ? "Stats sharing off. Your row stays until you ask us to remove it." : "Your vault is on the stats page.");
+    } catch (e) {
+      toast(explain(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card" style={{ display: "grid", gap: 12 }}>
+      <div className="card-head" style={{ margin: 0 }}><h2>Public stats</h2><span className={`chip ${on ? "teal" : ""}`}>{on ? "sharing" : "off"}</span></div>
+      <p style={{ color: "var(--ink-2)", fontSize: 14, margin: 0 }}>Your DID, agent DIDs and call counts on <a href="/stats" target="_blank" rel="noreferrer">/stats</a>. Never key names, hosts or values.</p>
+      <div className="actions"><button className="btn btn-ghost" onClick={flip} disabled={busy || !cfg}>{busy ? <span className="spinner" /> : null}{on ? "Stop sharing" : "Share my counts"}</button></div>
     </div>
   );
 }

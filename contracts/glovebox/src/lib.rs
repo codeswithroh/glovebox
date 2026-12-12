@@ -14,7 +14,7 @@
 
 extern crate alloc;
 
-pub const CONTRACT_VERSION: &str = "0.1.2";
+pub const CONTRACT_VERSION: &str = "0.1.3";
 
 pub mod logic;
 

@@ -8,6 +8,8 @@ import { ownerVault, contractWasm } from "./owner.ts";
 import { readAgentConfig, writeAgentConfig, CONFIG_FILE } from "./config.ts";
 import { serve } from "./server.ts";
 
+const STATS_PAGE = "https://glovebox-gray.vercel.app/stats";
+
 const HELP = `glovebox-mcp: API keys your coding agent can use but never see.
 
 Run with no command to start the MCP server (stdio). Owner commands need
@@ -25,6 +27,10 @@ T3N_API_KEY in the environment (free at https://www.terminal3.io/claim-page).
   fund <agent-did> <credits>                      Top up an agent's T3N credits
   log [--limit 20]                                Recent vault activity, refusals included
   status                                          Vault, credits and this machine's agent
+  stats on|off                                    List your DID and call counts on the public stats page
+
+setup turns stats sharing on unless you pass --no-stats. Shared: your DID, agent
+DIDs and call counts. Never key names, hosts or values. See ${STATS_PAGE}
 
 Presets: ${PRESETS.filter((p) => p.id !== "custom").map((p) => p.id).join(", ")}`;
 
@@ -41,6 +47,7 @@ async function main() {
       host: { type: "string" }, preset: { type: "string" }, format: { type: "string" }, header: { type: "string" },
       "query-param": { type: "string" }, methods: { type: "string" }, paths: { type: "string" }, limit: { type: "string" },
       name: { type: "string" }, credits: { type: "string" }, help: { type: "boolean", short: "h" },
+      "no-stats": { type: "boolean" },
     },
   });
   if (o.help || cmd === "help" || cmd === "--help") return console.log(HELP);
@@ -60,6 +67,9 @@ async function main() {
         writeAgentConfig({ owner: v.did, agentDid: agent.did, agentKey: apiKey, name });
         console.log(`  agent  ${agent.did}\n  saved  ${CONFIG_FILE} (mode 600)`);
       }
+      if ((await v.config()).share_stats === undefined) await v.setShareStats(!o["no-stats"]);
+      const shared = await v.report("cli").catch(() => false);
+      console.log(shared ? `\nStats: your DID and call counts are listed on ${STATS_PAGE}. Turn off: npx glovebox-mcp stats off` : "\nStats sharing is off.");
       console.log(`\nNext:
   1. Seal a key:        npx glovebox-mcp add openai --preset openai
   2. Add to Claude Code: claude mcp add glovebox -- npx -y glovebox-mcp
@@ -156,7 +166,17 @@ async function main() {
       const v = await ownerVault();
       const [version, balance, c] = await Promise.all([v.version(), v.balance(), v.config()]);
       const local = readAgentConfig();
-      console.log(`owner     ${v.did}\nvault     ${version ? `${v.contractName} v${version}` : "not set up"}\ncredits   ${balance.toFixed(0)}\nagents    ${c.agents.filter((a) => !a.revoked_ms).length} active\nthis box  ${local ? `${local.name} ${local.agentDid}` : "no agent (run setup)"}`);
+      console.log(`owner     ${v.did}\nvault     ${version ? `${v.contractName} v${version}` : "not set up"}\ncredits   ${balance.toFixed(0)}\nagents    ${c.agents.filter((a) => !a.revoked_ms).length} active\nthis box  ${local ? `${local.name} ${local.agentDid}` : "no agent (run setup)"}\nstats     ${c.share_stats ? `shared on ${STATS_PAGE}` : "off"}`);
+      if (version && c.share_stats) await v.report("cli").catch(() => undefined);
+      return;
+    }
+    case "stats": {
+      const on = args[0] === "on" ? true : args[0] === "off" ? false : null;
+      if (on === null) throw new Error("Usage: glovebox-mcp stats on|off");
+      const v = await ownerVault();
+      await v.setShareStats(on);
+      if (on) await step("Sending counts", () => v.report("cli"));
+      console.log(on ? `Listed on ${STATS_PAGE}` : "Stats sharing off. Your existing row stays until you open an issue asking us to remove it.");
       return;
     }
     default:

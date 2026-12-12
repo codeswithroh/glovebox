@@ -155,6 +155,7 @@ function Setup({ vault, balance, onDone }: { vault: Vault; balance: number; onDo
   const [done, setDone] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [share, setShare] = useState(true);
   const tooLow = balance < 12_000;
 
   const run = async () => {
@@ -162,6 +163,7 @@ function Setup({ vault, balance, onDone }: { vault: Vault; balance: number; onDo
     setErr(null);
     try {
       await vault.setUp(await contractWasm(), (s) => setDone((d) => [...d, s]));
+      await vault.setShareStats(share).catch(() => undefined);
       onDone();
     } catch (e) {
       setErr(explain(e));
@@ -188,6 +190,10 @@ function Setup({ vault, balance, onDone }: { vault: Vault; balance: number; onDo
           ? <span>You have {Math.floor(balance).toLocaleString()} credits. T3N holds 10,000 in reserve for each session call, so setup needs a bit more. <a href="https://t.me/terminal3developer" target="_blank" rel="noreferrer">Ask for test credits</a>.</span>
           : <span>Balance {Math.floor(balance).toLocaleString()} credits. Setup costs about 2,500, once.</span>}
       </div>
+      <label className="optin">
+        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} disabled={running} />
+        <span>List my vault on the <a href="/stats" target="_blank" rel="noreferrer">public stats page</a>: my DID, agent DIDs and call counts. Never key names, hosts or values. You can turn this off later.</span>
+      </label>
       {err && <div className="callout err">{err}</div>}
       <button className="btn btn-accent" onClick={run} disabled={running}>{running ? <><span className="spinner" />Setting up</> : "Create my vault"}</button>
       <p className="small">Signed in as <span className="mono">{shortDid(vault.did)}</span></p>
@@ -226,6 +232,15 @@ function Shell({ vault }: { vault: Vault }) {
   }, [vault, nextSeq]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // Opt-in stats: at most once an hour per vault, after keys and config have loaded.
+  useEffect(() => {
+    if (!cfg?.share_stats || keys === null) return;
+    const k = `gb_report_${vault.did}`;
+    if (Date.now() - Number(localStorage.getItem(k) ?? 0) < 36e5) return;
+    localStorage.setItem(k, String(Date.now()));
+    void vault.report("web", { keys: keys.length, url: `${location.origin}/api/report` }).catch(() => localStorage.removeItem(k));
+  }, [cfg?.share_stats, keys, vault]);
 
   const data = useMemo<Data>(() => ({ vault, keys, cfg, balance, rows, nextSeq, refresh, loadOlder, go }), [vault, keys, cfg, balance, rows, nextSeq, refresh, loadOlder, go]);
   const counts: Partial<Record<Page, number>> = { keys: keys?.length ?? 0, agents: cfg?.agents.filter((a) => !a.revoked_ms).length ?? 0 };

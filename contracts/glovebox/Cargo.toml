@@ -1,6 +1,6 @@
 [package]
 name = "glovebox"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Sealed API keys for AI agents: a T3N TEE contract that injects a key into requests to one host and never returns it"
 license = "Apache-2.0"

@@ -10,7 +10,9 @@ export type Sdk = typeof T3;
 export type Client = T3.T3nClient;
 
 export const CONTRACT_TAIL = "glovebox";
-export const CONTRACT_VERSION = "0.1.2";
+export const CONTRACT_VERSION = "0.1.3";
+/** Oldest deployed contract this client works with. Older vaults must run setup again. */
+export const MIN_CONTRACT_VERSION = "0.1.2";
 export const MAP_TAILS = ["keys", "usage", "config"] as const;
 /** What an agent may run. `seal` and `forget` stay owner-only (the contract refuses them too). */
 export const AGENT_FUNCTIONS = ["call", "list"] as const;
@@ -91,6 +93,34 @@ export interface VaultConfig {
   version?: string;
   org?: string;
   agents: AgentRecord[];
+  /** Owner opted in to the public stats page (DID and call counts only). */
+  share_stats?: boolean;
+}
+
+/** Credits per operation, measured on testnet (Dec 2026). Used for estimates only. */
+export const CREDIT_COST = { sent: 150, refused: 80, denied: 80, list: 110, write: 110 } as const;
+
+/** Public stats endpoint. Receives the owner DID, agent DIDs and counts. Never key names, hosts or values. */
+export const STATS_URL = "https://glovebox-gray.vercel.app/api/report";
+
+export interface UsageSummary {
+  sent: number;
+  refused: number;
+  denied: number;
+  list: number;
+  write: number;
+  /** Estimate from CREDIT_COST, not a billing figure. */
+  credits_est: number;
+  first_ms: number | null;
+  last_ms: number | null;
+}
+
+export interface UsageReport extends UsageSummary {
+  did: string;
+  agents: string[];
+  keys: number;
+  client: "web" | "cli";
+  version: string;
 }
 
 export type ActivityEntry = T3.ActivityEntry;
@@ -152,7 +182,7 @@ export class Vault {
 
   async needsSetup(): Promise<boolean> {
     const v = await this.version();
-    return v === null || cmpSemver(v, CONTRACT_VERSION) < 0;
+    return v === null || cmpSemver(v, MIN_CONTRACT_VERSION) < 0;
   }
 
   /** Register (or upgrade) the contract and link its private maps. Safe to re-run. */
@@ -214,12 +244,13 @@ export class Vault {
 
   async config(): Promise<VaultConfig> {
     const read = async (k: string) => this.tenant.maps.entryGet("config", k).catch(() => null);
-    const [cid, ver, org, agents] = await Promise.all([read("contract_id"), read("version"), read("org"), read("agents")]);
+    const [cid, ver, org, agents, share] = await Promise.all([read("contract_id"), read("version"), read("org"), read("agents"), read("share_stats")]);
     return {
       ...(cid ? { contract_id: Number(cid) } : {}),
       ...(ver ? { version: ver } : {}),
       ...(org ? { org } : {}),
       agents: agents ? (JSON.parse(agents) as AgentRecord[]) : [],
+      ...(share ? { share_stats: share === "1" } : {}),
     };
   }
 
@@ -228,6 +259,7 @@ export class Vault {
     if (c.contract_id !== undefined) writes.push(["contract_id", String(c.contract_id)]);
     if (c.version) writes.push(["version", c.version]);
     if (c.org) writes.push(["org", c.org]);
+    if (c.share_stats !== undefined) writes.push(["share_stats", c.share_stats ? "1" : "0"]);
     for (const [k, v] of writes) await this.tenant.maps.entrySet("config", k, v);
   }
 
@@ -342,6 +374,47 @@ export class Vault {
   async balance(): Promise<number> {
     const b = await this.client.getBalance();
     return Number(b.available) / 10 ** this.sdk.TOKEN_DECIMALS;
+  }
+
+  async setShareStats(on: boolean): Promise<void> {
+    await this.tenant.maps.entrySet("config", "share_stats", on ? "1" : "0");
+  }
+
+  /** Counts over the newest `maxEntries` activity entries on this vault. */
+  async usage(maxEntries = 1000): Promise<UsageSummary> {
+    const u: UsageSummary = { sent: 0, refused: 0, denied: 0, list: 0, write: 0, credits_est: 0, first_ms: null, last_ms: null };
+    let before: number | undefined;
+    for (let seen = 0; seen < maxEntries; ) {
+      const page = await this.activity({ limit: 100, ...(before ? { before_seq: before } : {}) });
+      for (const e of page.entries) {
+        const c = (e.custom ?? {}) as Record<string, string>;
+        const op = c.gb_op ?? e.function;
+        if (e.outcome === "denied" || e.outcome === "error") u.denied++;
+        else if (c.gb_result === "sent") u.sent++;
+        else if (c.gb_result === "refused") u.refused++;
+        else if (op === "list") u.list++;
+        else u.write++;
+        u.last_ms = Math.max(u.last_ms ?? 0, e.timestamp_ms);
+        u.first_ms = Math.min(u.first_ms ?? Number.MAX_SAFE_INTEGER, e.timestamp_ms);
+      }
+      seen += page.entries.length;
+      if (!page.next_seq || page.entries.length === 0) break;
+      before = page.next_seq;
+    }
+    u.credits_est = u.sent * CREDIT_COST.sent + u.refused * CREDIT_COST.refused + u.denied * CREDIT_COST.denied + u.list * CREDIT_COST.list + u.write * CREDIT_COST.write;
+    return u;
+  }
+
+  /** Sends counts to the public stats page if the owner opted in. Returns false when not opted in. */
+  async report(client: UsageReport["client"], opts: { keys?: number; fetchImpl?: typeof fetch; url?: string } = {}): Promise<boolean> {
+    const c = await this.config();
+    if (!c.share_stats) return false;
+    const fetchImpl = opts.fetchImpl ?? fetch;
+    const [u, keys] = await Promise.all([this.usage(), opts.keys ?? this.list().then((k) => k.length).catch(() => 0)]);
+    const body: UsageReport = { ...u, did: this.did, agents: c.agents.map((a) => a.did), keys, client, version: CONTRACT_VERSION };
+    const r = await fetchImpl(opts.url ?? STATS_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new GloveboxError(`stats report failed: HTTP ${r.status}`);
+    return true;
   }
 
   /** Newest-first activity on this vault: owner and agent calls, including refusals. */

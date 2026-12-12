@@ -1,0 +1,15 @@
+.env
+.env.*
+**/.env
+**/.env.*
+RESEARCH.md
+.gstack
+.claude
+node_modules
+**/node_modules
+target
+**/target
+**/dist
+**/.vercel
+app-t3n
+contracts/glovebox/target

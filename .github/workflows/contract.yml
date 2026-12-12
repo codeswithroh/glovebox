@@ -1,0 +1,26 @@
+name: contract
+on:
+  push:
+    paths: ["contracts/**", "scripts/build-contract.sh", ".github/workflows/contract.yml"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test-and-reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from rust-toolchain.toml
+        working-directory: contracts/glovebox
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Unit tests
+        working-directory: contracts/glovebox
+        run: cargo test --locked
+      - name: Reproducible build
+        run: ./scripts/build-contract.sh
+      - name: Hash matches the committed one
+        run: |
+          got=$(sha256sum contracts/glovebox/target/wasm32-wasip2/release/glovebox.wasm | cut -d' ' -f1)
+          want=$(cut -d' ' -f1 contracts/glovebox/glovebox.wasm.sha256)
+          echo "built    $got"
+          echo "expected $want"
+          test "$got" = "$want"

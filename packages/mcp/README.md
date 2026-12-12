@@ -2,6 +2,8 @@
 
 API keys your coding agent can use but never read.
 
+**Live:** [glovebox-gray.vercel.app](https://glovebox-gray.vercel.app) · [dashboard](https://glovebox-gray.vercel.app/app) · [usage stats](https://glovebox-gray.vercel.app/stats) · `npx glovebox-mcp setup`
+
 Glovebox seals each API key inside a [Terminal 3](https://www.terminal3.io) (T3N) enclave and binds it to one host. Claude Code, Cursor and Codex call APIs through an MCP tool (`glovebox_call`). The enclave checks the owner's policy, adds the key to the outgoing request, removes any echo of the key from the response and logs the call. The agent only ever sees a key's name.
 
 ```text
@@ -33,6 +35,8 @@ Claude Code ──glovebox_call {key:"openai", path:"/v1/models"}──▶ your 
 
 Every refusal is a normal response, so it lands in T3N's activity log with the agent, key, host and reason. The contract has 21 unit tests (`pnpm contract:test`), and the host, path, method, egress, echo and owner-only cases were also run against a live testnet vault.
 
+It covers four entries in T3's [Agent Threat Catalogue](https://github.com/wardumb-t3/t3n-awesome/tree/main/threats): T1 exfiltration via prompt injection, T3 credential leakage, T4 over-broad access and T5 no audit trail. The mapping is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#threats-it-covers).
+
 ## How it works
 
 1. **Seal.** The key goes from your terminal or browser into your vault over a session the T3N SDK encrypts to the enclave after checking its Intel TDX attestation. Each key has a host, an inject format (header or query parameter; bearer, raw, basic or a `{key}` template), allowed methods, path prefixes and a daily limit.
@@ -58,7 +62,7 @@ claude mcp add glovebox -- npx -y glovebox-mcp
 
 `setup` saves the agent key to `~/.glovebox/agent.json` (mode 600). That key can only `call` and `list` on your vault, only to granted hosts, until you revoke it. It isn't one of your API keys.
 
-Other commands: `keys`, `remove <name>`, `test <name> <path>`, `agents`, `revoke <agent-did>`, `fund <agent-did> <credits>`, `log`, `status`.
+Other commands: `keys`, `remove <name>`, `test <name> <path>`, `agents`, `revoke <agent-did>`, `fund <agent-did> <credits>`, `log`, `status`, `stats on|off`.
 
 ### From the dashboard
 
@@ -86,6 +90,27 @@ Open `/app`, sign in with the email you claimed credits with, create your vault,
 - Testnet only. Measured costs: about 150 credits per call that goes out, 80 per refused call, 110 per `list`. A session call needs 10,000 credits available.
 - The activity log only works for an account that belongs to exactly one T3N organisation, so setup reuses your existing organisation if you have one.
 
+## Usage stats
+
+Owners who opt in (on by default at setup, off with `--no-stats` or one click) appear on [/stats](https://glovebox-gray.vercel.app/stats): owner DID, agent DIDs, keys sealed, calls sent and blocked, and estimated credits. The server accepts a DID only if that DID has the Glovebox contract registered on the T3N node, so rows can't be invented. Key names, hosts and values are never sent.
+
+## Verify the contract
+
+The WASM build is reproducible: pinned toolchain (`contracts/glovebox/rust-toolchain.toml`), locked dependencies, and paths remapped so no machine path ends up in the binary.
+
+```bash
+./scripts/build-contract.sh
+cat contracts/glovebox/glovebox.wasm.sha256
+```
+
+CI rebuilds it on Linux on every push and fails if the hash differs from the committed one.
+
+## Docs
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): one call end to end, who sees what, storage layout, releases
+- [docs/HANDOVER.md](docs/HANDOVER.md): what runs where, deploys, common failures and their fixes, handing over to Terminal 3
+- [docs/BUGS.md](docs/BUGS.md): 7 T3N platform findings from building this, each with a repro script
+
 ## Repository
 
 | Path | What |
@@ -94,12 +119,13 @@ Open `/app`, sign in with the email you claimed credits with, create your vault,
 | `packages/core` | Shared TypeScript: vault setup, grants, agents, activity. Runs in Node and the browser. |
 | `packages/mcp` | `glovebox-mcp`: CLI plus a stdio MCP server. |
 | `apps/web` | Landing page (`/`) and dashboard (`/app`), Vite + React. `/t3/*` relays to the T3N testnet node. |
-| `app-t3n` | Scripts used for the live testnet checks. |
+| `app-t3n` | Testnet probe scripts; the repros for [docs/BUGS.md](docs/BUGS.md). |
+| `scripts/build-contract.sh` | Reproducible contract build. |
 
 ```bash
 pnpm install
 pnpm contract:test     # 21 Rust tests
-pnpm contract:build    # builds the WASM and copies it to packages/mcp and apps/web/public
+pnpm contract:build    # reproducible WASM build, copied to packages/mcp and apps/web/public, prints sha256
 pnpm --filter @glovebox/web dev      # http://localhost:5180
 ```
 

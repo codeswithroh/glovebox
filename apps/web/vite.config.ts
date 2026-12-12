@@ -10,6 +10,7 @@ const appRoute: Plugin = {
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
       if (req.url && /^\/app(\/[^.]*)?(\?.*)?$/.test(req.url)) req.url = "/app/index.html";
+      else if (req.url && /^\/stats\/?(\?.*)?$/.test(req.url)) req.url = "/stats/index.html";
       next();
     });
   },
@@ -31,6 +32,7 @@ export default defineConfig({
       input: {
         landing: fileURLToPath(new URL("./index.html", import.meta.url)),
         app: fileURLToPath(new URL("./app/index.html", import.meta.url)),
+        stats: fileURLToPath(new URL("./stats/index.html", import.meta.url)),
       },
     },
   },

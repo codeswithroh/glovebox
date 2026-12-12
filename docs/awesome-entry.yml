@@ -1,0 +1,31 @@
+# Entry for https://github.com/wardumb-t3/t3n-awesome (registry/tools/glovebox.yml)
+id: glovebox
+name: Glovebox
+type: tool
+summary: Lets Claude Code, Cursor and Codex call APIs with your keys while the keys stay sealed in your own T3N vault, bound to one host.
+url: https://github.com/codeswithroh/glovebox
+demo_url: https://glovebox-gray.vercel.app
+pillars: [credentials, egress-control, delegation, audit]
+stack: [rust, wasm, typescript, react]
+works_with: [claude, any-t3n-agent]
+runtime: t3n
+t3n_features: [tenant-contract, sealed-maps, outbound-http, egress-grant, delegation, agent-credits, t3n-sdk]
+license: Apache-2.0
+badge: none
+maintainers: ["@codeswithroh"]
+business_function: others
+pain: Coding agents read .env files, so every API key in a repo ends up in model context, logs and transcripts, and one injected instruction can send it anywhere.
+protects: API keys stay in the enclave; each is sent only to its own host, echoes are redacted, and every call or refusal is logged per agent.
+flow:
+  source: The developer seals a key from the CLI or dashboard into their own T3N vault
+  enclave: Glovebox checks method, path, headers and daily limit, adds the key and calls the bound host
+  agent: Gets the API response with the key redacted, never the key
+provider:
+  name: Rohit Purkait
+  website: https://glovebox-gray.vercel.app
+contract:
+  wit_world: glovebox
+  version: 0.1.3
+  functions: [seal, call, list, forget]
+  wasm_sha256: c12532a03f42dac04de74b5d552a53869a556361c3d851916037783eaa3273fd
+added: 2026-12-13
