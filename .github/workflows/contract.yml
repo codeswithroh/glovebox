@@ -17,6 +17,10 @@ jobs:
         run: cargo test --locked
       - name: Reproducible build
         run: ./scripts/build-contract.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glovebox-wasm
+          path: contracts/glovebox/target/wasm32-wasip2/release/glovebox.wasm
       - name: Hash matches the committed one
         run: |
           got=$(sha256sum contracts/glovebox/target/wasm32-wasip2/release/glovebox.wasm | cut -d' ' -f1)
