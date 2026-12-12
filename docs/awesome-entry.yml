@@ -27,5 +27,5 @@ contract:
   wit_world: glovebox
   version: 0.1.3
   functions: [seal, call, list, forget]
-  wasm_sha256: c12532a03f42dac04de74b5d552a53869a556361c3d851916037783eaa3273fd
+  wasm_sha256: 7d7ac6949c6c9e55354dffb7c4ed9f4eed6804fae07e264cf84fdbee5d71bdc1
 added: 2026-12-13

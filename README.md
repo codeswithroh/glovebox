@@ -99,11 +99,12 @@ Owners who opt in (on by default at setup, off with `--no-stats` or one click) a
 The WASM build is reproducible: pinned toolchain (`contracts/glovebox/rust-toolchain.toml`), locked dependencies, and paths remapped so no machine path ends up in the binary.
 
 ```bash
-./scripts/build-contract.sh
+docker run --rm -v "$PWD":/src -w /src rust:1.100.1 \
+  sh -c "rustup target add wasm32-wasip2 && ./scripts/build-contract.sh"
 cat contracts/glovebox/glovebox.wasm.sha256
 ```
 
-CI rebuilds it on Linux on every push and fails if the hash differs from the committed one.
+The reference build is Linux x86_64: rustc on macOS emits slightly different code for the same source. CI rebuilds on every push, fails if the hash differs from the committed one, and uploads the wasm. That exact file is what `setup` registers.
 
 ## Docs
 
