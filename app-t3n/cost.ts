@@ -1,0 +1,17 @@
+import { getContractVersion, formatTokens } from "@terminal3/t3n-sdk";
+import { connect } from "./connect.ts";
+import { load } from "./state.ts";
+const s = load();
+const { t3n, baseUrl } = await connect();
+const c = t3n as any;
+const ver = await getContractVersion(baseUrl, s.contractName);
+const bal = async () => Number((await c.getBalance()).available);
+const ex = (fn: string, input: unknown) => c.executeAndDecode({ contract_id: s.contractName, contract_version: ver, function_name: fn, input });
+let b0 = await bal(); await ex("list", {}); let b1 = await bal();
+console.log("list:", formatTokens(b0 - b1));
+b0 = await bal(); const r = await ex("call", { name: "httpbin", method: "GET", path: "/get" }); b1 = await bal();
+console.log("call (egress, status", r.status + "):", formatTokens(b0 - b1));
+b0 = await bal(); await ex("call", { name: "httpbin", method: "DELETE", path: "/get" }); b1 = await bal();
+console.log("refused call:", formatTokens(b0 - b1));
+b0 = await bal(); await bal(); b1 = await bal();
+console.log("getBalance x1:", formatTokens(b0 - b1), " remaining:", formatTokens(b1));

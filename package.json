@@ -1,0 +1,12 @@
+{
+  "name": "glovebox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "contract:build": "cd contracts/glovebox && cargo build --target wasm32-wasip2 --release && cp target/wasm32-wasip2/release/glovebox.wasm ../../packages/mcp/glovebox.wasm && cp target/wasm32-wasip2/release/glovebox.wasm ../../apps/web/public/glovebox.wasm",
+    "contract:test": "cd contracts/glovebox && cargo test",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@11.13.0"
+}

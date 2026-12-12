@@ -1,0 +1,11 @@
+{
+  "name": "@glovebox/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "@terminal3/t3n-sdk": "*" },
+  "devDependencies": { "@terminal3/t3n-sdk": "^5.47.1", "typescript": "^5.9.0" }
+}

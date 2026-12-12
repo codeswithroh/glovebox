@@ -1,0 +1,52 @@
+{
+  "name": "glovebox-mcp",
+  "version": "0.1.0",
+  "description": "Seal API keys in a T3N enclave. Claude Code, Cursor and Codex call APIs with them without ever seeing them.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "glovebox-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "glovebox.wasm",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "api-keys",
+    "secrets",
+    "claude-code",
+    "cursor",
+    "codex",
+    "tee",
+    "terminal3"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@terminal3/t3n-sdk": "^5.47.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@glovebox/core": "workspace:*",
+    "@types/node": "^24.0.0",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codeswithroh/glovebox.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/codeswithroh/glovebox",
+  "bugs": "https://github.com/codeswithroh/glovebox/issues"
+}

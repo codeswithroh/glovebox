@@ -1,0 +1,40 @@
+// Host packages vendored from Terminal-3/z-tenant-flight (testnet-v1.0.12):
+// host:interfaces@2.4.0 and host:tenant@2.0.0. The node links any @2.x import
+// against its current package.
+package z:glovebox@0.1.0;
+
+// tenant-base + plain http. No http-with-placeholders: the only private value
+// this contract handles is the sealed key, which it reads from its own map.
+world glovebox {
+  import host:tenant/tenant-context@2.0.0;
+  import host:interfaces/logging@2.4.0;
+  import host:interfaces/kv-store@2.4.0;
+  import host:interfaces/http@2.4.0;
+
+  export contracts;
+}
+
+interface contracts {
+  record generic-input {
+    input:        option<list<u8>>,
+    user-profile: option<list<u8>>,
+    context:      option<list<u8>>,
+  }
+
+  /// Owner only. Seal a key bound to one host, or update its policy.
+  /// Input: { name, host, value?, header?, format?, methods?, path_prefixes?, daily_limit? }
+  /// Output: { sealed, name, host, fingerprint, created }
+  seal:   func(req: generic-input) -> result<list<u8>, string>;
+
+  /// Owner or a granted agent. Make one HTTPS request to the key's host with
+  /// the key injected inside the enclave. The key is never returned.
+  /// Input: { name, method, path, headers?, body? }
+  /// Output: { ok, status?, body?, truncated?, redacted?, refused? }
+  call:   func(req: generic-input) -> result<list<u8>, string>;
+
+  /// Owner or a granted agent. Key names, hosts and policy; never values.
+  %list:  func(req: generic-input) -> result<list<u8>, string>;
+
+  /// Owner only. Delete a key. Input: { name }
+  forget: func(req: generic-input) -> result<list<u8>, string>;
+}

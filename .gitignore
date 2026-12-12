@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+target/
+dist/
+.next/
+.vercel/
+*.log
+.DS_Store
+.gstack/
+RESEARCH.md

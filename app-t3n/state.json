@@ -1,0 +1,13 @@
+{
+  "tenantDid": "did:t3n:ad24dcb7578b928f5c26b54caeb4aebe6dc83323",
+  "contractName": "z:ad24dcb7578b928f5c26b54caeb4aebe6dc83323:glovebox",
+  "contractId": 1285,
+  "contractVersion": "0.1.2",
+  "contractId_0.1.0": 1283,
+  "orgDid": "did:t3n:15b31a5ed0095db570b5e95cc8e9ffbe34888aae",
+  "agentKeyId": "231ef61bdd0b38e4",
+  "contractId_0.1.1": 1284,
+  "contractId_0.1.2": 1285,
+  "agentDid_old_deleted": "did:t3n:bf66059f63b511ff985c81d05152ca7c673105c5",
+  "agentDid": "did:t3n:ec747a48e5bf1a2be6ed891881ef25514c530cdb"
+}
