@@ -20,7 +20,7 @@ const ago = (ms: number | null) => {
 function cards(s: Stats) {
   const items: Array<[string, string, string, string]> = [
     ["Vaults", fmt(s.vaults), `${fmt(s.active_7d)} active in 7 days`, "bold-teal"],
-    ["T3N DIDs", fmt(s.dids), `${fmt(s.vaults)} owners + ${fmt(s.agents)} agents`, "bold-ink"],
+    ["T3N DIDs", fmt(s.dids), `${fmt(s.vaults)} ${s.vaults === 1 ? "owner" : "owners"} + ${fmt(s.agents)} ${s.agents === 1 ? "agent" : "agents"}`, "bold-ink"],
     ["Calls sent", fmt(s.sent), `${fmt(s.keys)} keys sealed`, ""],
     ["Calls blocked", fmt(s.refused + s.denied), "refused in the enclave or by the node", "bold-amber"],
     ["Credits used", `~${fmt(s.credits_est)}`, "estimated from measured costs", ""],

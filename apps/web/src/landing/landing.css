@@ -93,7 +93,7 @@ body { background: #fbfbfc; }
 .footer { margin-top: 96px; border-top: 1px solid var(--line); }
 .footer-inner { display: flex; align-items: center; gap: 24px; height: 72px; font-size: 13px; color: var(--muted); }
 .footer-inner a { color: var(--ink-2); }
-.footer-inner > a:last-child { margin-left: auto; }
+.footer-inner > :last-child { margin-left: auto; }
 .logo.small { font-size: 14px; color: var(--ink); }
 
 @media (max-width: 960px) {
@@ -110,6 +110,6 @@ body { background: #fbfbfc; }
   .wrap { padding: 0 16px; }
   .cmd { width: 100%; justify-content: space-between; }
   .hero-cta .btn { width: 100%; }
-  .footer-inner { flex-wrap: wrap; height: auto; padding: 20px 0; gap: 8px 16px; }
+  .footer-inner { flex-wrap: wrap; height: auto; padding: 20px 16px; gap: 8px 16px; }
   .section { padding-top: 64px; }
 }
