@@ -263,7 +263,7 @@ function KeyDrawer({ k, onClose, onEdit }: { k: KeyView; onClose: () => void; on
           <div style={{ display: "flex", gap: 6 }}><span className={`chip ${result.status < 400 ? "teal" : "amber"}`}>HTTP {result.status}</span>{result.redacted && <span className="chip indigo">key echo redacted</span>}</div>
           <pre className="code" style={{ maxHeight: 280, whiteSpace: "pre-wrap" }}>{result.body.slice(0, 4000)}</pre>
         </div>
-      ) : <div className="callout warn"><b>{result.refused}</b>&nbsp;{REFUSAL_TEXT[result.refused]}</div>)}
+      ) : <div className="callout warn"><b className="mono">{result.refused}</b> · {REFUSAL_TEXT[result.refused]}</div>)}
       {confirm && (
         <Modal title={`Delete ${k.name}?`} onClose={() => setConfirm(false)}>
           <p>The sealed value is erased from your vault. Agents lose access to it on their next call. This can't be undone; you'd need to seal the key again.</p>

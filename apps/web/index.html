@@ -6,8 +6,18 @@
     <title>Glovebox: API keys your coding agent can use but never read</title>
     <meta name="description" content="Seal API keys in a Terminal 3 enclave, bound to one host. Claude Code, Cursor and Codex call APIs through an MCP tool and never see the key." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://glovebox-gray.vercel.app/" />
     <meta property="og:title" content="Glovebox: your agent can use your API keys. It can't read them." />
-    <meta property="og:description" content="Keys sealed in a T3N enclave, bound to one host, every call logged, revocable per agent." />
+    <meta property="og:description" content="Keys sealed in a Terminal 3 enclave, bound to one host. Claude Code, Cursor and Codex call APIs through MCP. Every call logged, every agent revocable." />
+    <meta property="og:image" content="https://glovebox-gray.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Glovebox: your agent can use your API keys. It can't read them." />
+    <meta name="twitter:description" content="Keys sealed in a Terminal 3 enclave, bound to one host. Claude Code, Cursor and Codex call APIs through MCP. Every call logged, every agent revocable." />
+    <meta name="twitter:image" content="https://glovebox-gray.vercel.app/og.png" />
+    <meta name="theme-color" content="#0b1220" />
   </head>
   <body>
     <header class="nav">
@@ -37,6 +47,7 @@
           </p>
           <div class="hero-cta">
             <a class="btn btn-accent" href="/app">Open dashboard</a>
+            <a class="btn btn-ghost" href="/app?demo">Try the demo</a>
             <button class="cmd" type="button" data-copy="npx glovebox-mcp setup" aria-label="Copy setup command">
               <span class="cmd-prompt">$</span> npx glovebox-mcp setup <span class="cmd-copy">copy</span>
             </button>

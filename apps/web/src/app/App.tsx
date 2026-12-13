@@ -3,6 +3,9 @@ import { explain, type Client, type KeyView, type Vault, type VaultConfig } from
 import { contractWasm, openSession, signInWithEmail, signOut, vaultFor } from "./t3.ts";
 import { Icon, shortDid, toRow, useToast, type Row } from "./ui.tsx";
 import { Overview, KeysPage, AgentsPage, ActivityPage, ConnectPage } from "./pages.tsx";
+import { demoVault } from "./demo.ts";
+
+const DEMO = new URLSearchParams(location.search).has("demo");
 
 /* ---------- vault data context ---------- */
 interface Data {
@@ -36,7 +39,7 @@ type Phase =
   | { k: "error"; msg: string };
 
 export function App() {
-  const [phase, setPhase] = useState<Phase>({ k: "boot", msg: "Verifying the T3N enclave" });
+  const [phase, setPhase] = useState<Phase>(() => (DEMO ? { k: "ready", vault: demoVault() } : { k: "boot", msg: "Verifying the T3N enclave" }));
 
   const afterSignIn = useCallback(async (client: Client, did: string) => {
     setPhase({ k: "boot", msg: "Opening your vault" });
@@ -59,7 +62,7 @@ export function App() {
   // One handshake at a time: the SDK's WASM session is shared (StrictMode runs effects twice).
   const started = useRef(false);
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || DEMO) return;
     started.current = true;
     void boot();
   }, [boot]);
@@ -145,6 +148,7 @@ function SignIn({ client, onDone, onRestart }: { client: Client; onDone: (c: Cli
         </form>
       )}
       <p className="small">No T3N account yet? <a href="https://www.terminal3.io/claim-page" target="_blank" rel="noreferrer">Claim 20,000 free test credits</a>, then sign in here with the same email.</p>
+      <a className="btn btn-ghost" href="/app?demo">Look around a demo vault first</a>
     </Gate>
   );
 }
@@ -204,12 +208,21 @@ function Setup({ vault, balance, onDone }: { vault: Vault; balance: number; onDo
 /* ---------- dashboard shell ---------- */
 function Shell({ vault }: { vault: Vault }) {
   const toast = useToast();
-  const [page, setPage] = useState<Page>(() => (location.hash.slice(1) as Page) || "overview");
+  const [page, setPage] = useState<Page>(() => { const h = location.hash.slice(1) as Page; return PAGES.some((p) => p.id === h) ? h : "overview"; });
   const [keys, setKeys] = useState<KeyView[] | null>(null);
   const [cfg, setCfg] = useState<VaultConfig | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [nextSeq, setNextSeq] = useState<number | null>(null);
+
+  useEffect(() => {
+    const onHash = () => {
+      const h = location.hash.slice(1) as Page;
+      if (PAGES.some((p) => p.id === h)) setPage(h);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const go = useCallback((p: Page) => { setPage(p); history.replaceState(null, "", `#${p}`); window.scrollTo(0, 0); }, []);
 
@@ -245,6 +258,11 @@ function Shell({ vault }: { vault: Vault }) {
   const data = useMemo<Data>(() => ({ vault, keys, cfg, balance, rows, nextSeq, refresh, loadOlder, go }), [vault, keys, cfg, balance, rows, nextSeq, refresh, loadOlder, go]);
   const counts: Partial<Record<Page, number>> = { keys: keys?.length ?? 0, agents: cfg?.agents.filter((a) => !a.revoked_ms).length ?? 0 };
   const title = PAGES.find((p) => p.id === page)!.label;
+  const leave = async () => {
+    if (DEMO) return void (location.href = "/app");
+    await signOut();
+    location.reload();
+  };
 
   return (
     <DataCtx.Provider value={data}>
@@ -260,7 +278,7 @@ function Shell({ vault }: { vault: Vault }) {
           </nav>
           <div className="side-foot">
             <div className="side-card"><b>Testnet</b>Calls cost T3N test credits: ~150 sent, ~80 refused.</div>
-            <button className="nav-item" onClick={async () => { await signOut(); location.reload(); }}><Icon name="out" />Sign out</button>
+            <button className="nav-item" onClick={leave}><Icon name="out" />{DEMO ? "Leave demo" : "Sign out"}</button>
           </div>
         </aside>
         <div className="main">
@@ -271,9 +289,15 @@ function Shell({ vault }: { vault: Vault }) {
               <button className="did-chip" title={`${vault.did} (click to copy)`} onClick={() => { void navigator.clipboard.writeText(vault.did); toast("DID copied"); }}>
                 <span className="dot" /><span className="full">did:t3n:</span>{shortDid(vault.did)}
               </button>
-              <button className="btn btn-ghost btn-sm only-mobile" onClick={async () => { await signOut(); location.reload(); }} aria-label="Sign out"><Icon name="out" size={16} /></button>
+              <button className="btn btn-ghost btn-sm only-mobile" onClick={leave} aria-label={DEMO ? "Leave demo" : "Sign out"}><Icon name="out" size={16} /></button>
             </div>
           </header>
+          {DEMO && (
+            <div className="demo-bar" role="status">
+              <span><b>Demo vault.</b> Sample keys, agents and 14 days of calls. Nothing here reaches T3N.</span>
+              <a className="btn btn-accent btn-sm" href="/app">Sign in to use your own</a>
+            </div>
+          )}
           <main className="content">
             {page === "overview" && <Overview />}
             {page === "keys" && <KeysPage />}

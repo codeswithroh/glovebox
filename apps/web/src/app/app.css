@@ -146,13 +146,13 @@
 .toggle { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; cursor: pointer; }
 .toggle.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .range { width: 100%; accent-color: var(--accent); }
-.callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 13px; background: var(--bg); color: var(--ink-2); }
+.callout { display: block; line-height: 1.5; padding: 12px 14px; border-radius: 12px; font-size: 13px; background: var(--bg); color: var(--ink-2); }
 .callout.warn { background: var(--amber-soft); color: #92400e; }
 .callout.ok { background: var(--teal-soft); color: var(--accent-ink); }
 .callout.err { background: var(--red-soft); color: #991b1b; }
 .secret-box { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #0b1220; color: #e6ebf5; }
 .secret-box code { word-break: break-all; font-size: 12.5px; }
-.code { background: #0b1220; color: #d7deea; border-radius: 12px; padding: 14px; font-size: 12.5px; overflow-x: auto; white-space: pre; margin: 0; }
+.code { background: #0b1220; color: #d7deea; border-radius: 12px; padding: 14px; font-size: 12.5px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .tab { height: 36px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
@@ -207,3 +207,6 @@
 }
 .optin { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
 .optin input { margin-top: 3px; accent-color: var(--accent); }
+.demo-bar { margin: 0 28px; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: #e6e9ef; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; flex-wrap: wrap; }
+.demo-bar b { color: #5eead4; }
+@media (max-width: 860px) { .demo-bar { margin: 0 16px; } }
