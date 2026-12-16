@@ -187,6 +187,7 @@ export class DemoVault {
     if (a) a.revoked_ms = Date.now();
   }
   async setAgentHosts(did: string, hosts: string[] | null) {
+    await this.wait(700);
     const a = this.cfg.agents.find((x) => x.did === did);
     if (a) a.hosts = hosts;
   }
